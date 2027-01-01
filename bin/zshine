@@ -3,10 +3,14 @@
 set -eu
 self=$0; while [ -L "$self" ]; do l=$(readlink "$self"); case $l in /*) self=$l ;; *) self=$(dirname "$self")/$l ;; esac; done
 home=$(cd "$(dirname "$self")/.." && pwd)
+export ZSHINE_HOME="$home"   # install.sh and uninstall.sh must act on this copy
 case ${1:-help} in
   theme) shift; exec "$home/bin/prompt-theme" "$@" ;;
   update)
-    if [ -d "$home/.git" ]; then git -C "$home" pull --ff-only; exec sh "$home/install.sh" --deps-only
+    if [ -d "$home/.git" ]; then
+      old=$(git -C "$home" rev-parse HEAD); git -C "$home" pull -q --ff-only
+      git -C "$home" --no-pager log --format='  * %s' "$old..HEAD"
+      exec sh "$home/install.sh" --deps-only
     else echo "Installed from a local copy: run install.sh from the new checkout to update."; fi ;;
   uninstall) shift; exec sh "$home/uninstall.sh" "$@" ;;
   version) cat "$home/VERSION" ;;

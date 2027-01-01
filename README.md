@@ -69,6 +69,13 @@ zshine doctor
 zshine uninstall          # --purge also removes settings
 ```
 
+zshine looks for a new version once a week, in the background, and asks when there is one. Nothing is sent except a normal `git` request to the repository. To change this, in `config.zsh`:
+
+```sh
+ZSHINE_UPDATE=ask       # ask (default), remind: only tell me, auto: update without asking, off
+ZSHINE_UPDATE_DAYS=7
+```
+
 Uninstalling removes the block from `.zshrc` and keeps your history.
 
 ## Known limits

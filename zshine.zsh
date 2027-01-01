@@ -13,6 +13,7 @@ _zshine_on() { (( ! ${ZSHINE_DISABLE[(Ie)$1]} )) }
 path=($ZSHINE_HOME/bin $ZSHINE_HOME/vendor/bin ${path:#$ZSHINE_HOME/*})
 export PATH
 
+source $ZSHINE_HOME/lib/update.zsh   # first, so that an update applies to this shell
 source $ZSHINE_HOME/lib/plugins.zsh
 source $ZSHINE_HOME/lib/tools.zsh
 source $ZSHINE_HOME/lib/nvm.zsh

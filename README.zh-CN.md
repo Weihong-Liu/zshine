@@ -69,6 +69,13 @@ zshine doctor
 zshine uninstall          # 加 --purge 会同时删除设置
 ```
 
+zshine 每周在后台检查一次新版本，有更新时会在打开终端时询问。除了向仓库发一次普通的 `git` 请求，不会发送任何信息。可以在 `config.zsh` 里修改：
+
+```sh
+ZSHINE_UPDATE=ask       # ask 询问（默认）、remind 只提醒、auto 直接更新、off 关闭
+ZSHINE_UPDATE_DAYS=7
+```
+
 卸载会移除 `.zshrc` 里的那段配置，保留你的命令历史。
 
 ## 已知限制
