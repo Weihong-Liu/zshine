@@ -48,6 +48,11 @@ S
 n=$($PT --list | wc -l); bad=$($PT --list | xargs -P ${JOBS:-4} -n 1 sh $T/one.sh)
 [[ -z $bad ]]; ok $? "$(( n )) themes render" "$bad"
 (( n >= ${MIN_THEMES:-280} )); ok $? "theme count $(( n ))"
+# simonoff continues lines with a backslash: two lines on screen, no window title
+if [[ -d $H/vendor/omz ]]; then
+  o=$(TERM=xterm-256color zsh -f $H/lib/omz-preview.zsh simonoff 0 < /dev/null)
+  (( ${#${(f)o}} == 2 )) && [[ $o != *$'\e]'* ]]; ok $? "continued prompt lines stay joined" "${(V)o}"
+fi
 rm -rf $T
 
 # Switching uses a throwaway config
