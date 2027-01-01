@@ -11,6 +11,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # Ubuntu's /etc/zsh/zshrc runs compinit itself and stops to ask about the runner's directory permissions
+      - run: echo 'skip_global_compinit=1' >> ~/.zshenv
       - run: sh install.sh --yes
       - run: sh install.sh --yes   # running twice must be harmless
       - run: zsh tests/test.zsh

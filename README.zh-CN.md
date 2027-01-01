@@ -75,6 +75,7 @@ zshine uninstall          # 加 --purge 会同时删除设置
 
 - eza 没有官方的 macOS 安装包。有 Homebrew 时会用它安装，否则 `ll`、`la` 使用 `ls`，`lt` 不可用。Alpine arm64 也一样。
 - 换成 Oh My Posh 或 oh-my-zsh 主题后，其他已打开的终端要运行 `exec zsh`。
+- 在 Ubuntu 上，如果启动时 zsh 询问 “insecure directories”，这个提示来自 `/etc/zsh/zshrc`。在 `~/.zshenv` 里加一行 `skip_global_compinit=1` 即可，补全由 zshine 自己初始化，启动也会更快。
 
 ## 开发
 

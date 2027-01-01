@@ -75,6 +75,7 @@ Uninstalling removes the block from `.zshrc` and keeps your history.
 
 - There is no prebuilt eza for macOS. It is installed with Homebrew if you have it; otherwise `ll` and `la` use `ls`, and `lt` is not available. The same applies on Alpine arm64.
 - After switching to an Oh My Posh or oh-my-zsh theme, other open terminals need `exec zsh`.
+- On Ubuntu, if zsh asks about "insecure directories" at startup, the question comes from `/etc/zsh/zshrc`. Put `skip_global_compinit=1` in `~/.zshenv`; zshine sets up completion itself. This also makes startup faster.
 
 ## Development
 
