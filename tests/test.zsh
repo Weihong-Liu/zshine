@@ -1,0 +1,61 @@
+#!/usr/bin/env zsh
+# Checks an installed zshine in the current $HOME. Run install.sh first.
+H=${ZSHINE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/zshine}; fails=0
+ok() { if [[ $1 == 0 ]]; then print "ok    $2"; else print "FAIL  $2${3:+: $3}"; (( fails++ )); fi }
+for f in $H/zshine.zsh $H/lib/*.zsh $H/bin/prompt-theme; do zsh -n $f; ok $? "syntax ${f:t}"; done
+for f in $H/install.sh $H/uninstall.sh $H/bin/zshine; do sh -n $f; ok $? "syntax ${f:t}"; done
+zsh -ic exit >/dev/null 2>&1 </dev/null   # first start builds the completion cache
+out=$(zsh -ic exit 2>&1 </dev/null); [[ -z $out ]]; ok $? "silent without a terminal" "$out"
+
+# A real interactive shell on a pseudo terminal
+zmodload zsh/zpty; r=$(mktemp); probe=$(mktemp); export ZSHINE_PROBE_OUT=$r
+cat > $probe <<'PROBE'
+{ for k in '^R' '^T' '^I' '^[[A'; do bindkey $k; done; whence -w z tips prompt-theme; alias ll
+  print prompt=$+functions[starship_precmd]$+functions[prompt_starship_precmd]
+  print autosuggest=$+functions[_zsh_autosuggest_start]; print END } > $ZSHINE_PROBE_OUT 2>&1
+PROBE
+zpty -b sh "stty cols 100 rows 40; TERM=xterm-256color zsh -i"
+screen=
+drain() { local c; while zpty -rt sh c 2>/dev/null; do screen+=$c; done }
+for i in {1..80}; do sleep .1; drain; (( i > 25 )) && [[ $screen == *'❯'* ]] && break; done
+zpty -w sh "source $probe"
+for i in {1..80}; do sleep .1; drain; grep -q '^END' $r && break; done
+zpty -d sh; res=$(<$r); rm -f $r $probe
+[[ $screen == *'tips off'* ]]; ok $? "interactive: tips card"
+
+# The tips card must fit every width, in both languages
+bad=$(zsh -fc '
+  setopt extended_glob; zmodload zsh/nearcolor; _zshine_on() { false }
+  ZSHINE_CONFIG=/nonexistent ZSHINE_CACHE=$(mktemp -d) LINES=40; source $1
+  for l in en_US.UTF-8 zh_CN.UTF-8; do LANG=$l; for arg in auto ""; do for (( w = 24; w <= 130; w++ )); do
+    COLUMNS=$w; for line in "${(@f)$(tips $arg)}"; do
+      line=${line//$'"'\\e'"'\[[0-9;]#m/}; (( ${(m)#line} <= w )) || print "$l $w ${(m)#line}"
+    done; done; done; done; rm -rf $ZSHINE_CACHE' zsh $H/lib/tips.zsh 2>&1)
+[[ -z $bad ]]; ok $? "tips fit every width" "${bad[1,200]}"
+for want in atuin-search fzf-file-widget fzf-tab-complete history-substring-search-up 'z: function' 'tips: function' 'prompt-theme: function' 'll=' 'autosuggest=1'; do
+  [[ $res == *$want* ]]; ok $? "interactive: $want"
+done
+[[ $res == *prompt=*1* ]]; ok $? "interactive: starship prompt"
+
+# Every theme must render without errors
+if (( $+commands[timeout] )); then export LIMIT='timeout 15'; else export LIMIT='perl -e alarm(15);exec(@ARGV)'; fi
+export T=$(mktemp -d) PT=$H/bin/prompt-theme
+$PT --preview starship/plain >/dev/null 2>&1
+cat > $T/one.sh <<'S'
+k=$(echo "$1" | tr / _); $LIMIT "$PT" --preview "$1" > "$T/$k.out" 2> "$T/$k.err" < /dev/null; r=$?
+[ $r -ne 0 ] || [ -s "$T/$k.err" ] && echo "$1 rc=$r $(head -1 "$T/$k.err")"; exit 0
+S
+n=$($PT --list | wc -l); bad=$($PT --list | xargs -P ${JOBS:-4} -n 1 sh $T/one.sh)
+[[ -z $bad ]]; ok $? "$(( n )) themes render" "$bad"
+(( n >= ${MIN_THEMES:-280} )); ok $? "theme count $(( n ))"
+rm -rf $T
+
+# Switching uses a throwaway config
+c=$(mktemp -d); ( export ZSHINE_CONFIG=$c
+  $PT dracula >/dev/null && cmp -s $c/starship.toml $H/themes/starship/dracula.toml || exit 1
+  print '# edited' >> $c/starship.toml; $PT nord >/dev/null; [[ -e $c/themes/custom.toml ]] || exit 2
+  ! $PT no-such-theme 2>/dev/null || exit 3
+  (( ${MIN_THEMES:-280} < 100 )) || { $PT omz/agnoster >/dev/null && [[ $(<$c/theme) == omz/agnoster ]] } || exit 4 )
+ok $? "switching themes" "step $?"; rm -rf $c
+(( $(grep -c '>>> zshine >>>' ${ZDOTDIR:-$HOME}/.zshrc) == 1 )); ok $? "one block in .zshrc"
+print; (( fails )) && { print "$fails failed"; exit 1 } || print "all passed"

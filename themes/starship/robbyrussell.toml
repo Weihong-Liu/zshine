@@ -1,0 +1,22 @@
+add_newline = false
+format = '''$character$directory$git_branch${custom.dirty}'''
+
+[directory]
+truncation_length = 1
+format = '[$path](bold #56d4dd) '
+
+[git_branch]
+format = '[git:\(](bold #61afef)[$branch](bold #ff6b6b)[\)](bold #61afef) '
+
+[custom.dirty]
+require_repo = true
+when = 'test -n "$(git status --porcelain 2>/dev/null | head -1)"'
+shell = ['sh']
+format = '[✗](bold #f9e2af) '
+
+[character]
+success_symbol = '[➜ ](bold #7ee787)'
+error_symbol = '[➜ ](bold #ff6b6b)'
+
+[gcloud]
+disabled = true

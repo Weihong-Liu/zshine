@@ -1,0 +1,28 @@
+#!/bin/sh
+# zshine theme|tips|doctor|update|uninstall|version
+set -eu
+self=$0; while [ -L "$self" ]; do l=$(readlink "$self"); case $l in /*) self=$l ;; *) self=$(dirname "$self")/$l ;; esac; done
+home=$(cd "$(dirname "$self")/.." && pwd)
+case ${1:-help} in
+  theme) shift; exec "$home/bin/prompt-theme" "$@" ;;
+  update)
+    if [ -d "$home/.git" ]; then git -C "$home" pull --ff-only; exec sh "$home/install.sh" --deps-only
+    else echo "Installed from a local copy: run install.sh from the new checkout to update."; fi ;;
+  uninstall) shift; exec sh "$home/uninstall.sh" "$@" ;;
+  version) cat "$home/VERSION" ;;
+  doctor)
+    PATH="$home/vendor/bin:$PATH"
+    echo "zshine $(cat "$home/VERSION")  ($home)"
+    echo "zsh    $(zsh --version)"
+    for t in starship fzf atuin zoxide eza bat fd oh-my-posh git; do
+      if p=$(command -v $t); then printf 'ok       %-11s %s\n' $t "$p"; else printf 'missing  %-11s\n' $t; fi
+    done
+    for p in fzf-tab zsh-autopair fast-syntax-highlighting zsh-history-substring-search zsh-autosuggestions zsh-completions; do
+      [ -d "$home/vendor/plugins/$p" ] && echo "ok       $p" || echo "missing  $p"
+    done
+    rc=${ZDOTDIR:-$HOME}/.zshrc
+    grep -q '>>> zshine >>>' "$rc" 2>/dev/null && echo "ok       loaded from $rc" || echo "missing  zshine block in $rc"
+    echo "themes   $("$home/bin/prompt-theme" --list | wc -l | tr -d ' ')"
+    printf 'Icons: \356\202\266\356\202\260 \357\220\230 \356\234\230   (boxes here mean your terminal font is not a Nerd Font)\n' ;;
+  *) echo "usage: zshine theme [name] | tips [on|off] | doctor | update | uninstall [--purge] | version" ;;
+esac

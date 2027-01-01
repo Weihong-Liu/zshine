@@ -1,0 +1,17 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh install.sh --yes
+      - run: sh install.sh --yes   # running twice must be harmless
+      - run: zsh tests/test.zsh
+      - run: sh uninstall.sh --purge && ! grep -q zshine ~/.zshrc

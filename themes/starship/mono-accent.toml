@@ -1,0 +1,48 @@
+format = '''$directory$git_branch$git_status$nodejs$python$rust$golang$java$cmd_duration
+$character'''
+
+[directory]
+truncation_length = 3
+truncation_symbol = '…/'
+format = '''[▌](#ff8c42)[$path](bold #f0f0f0) '''
+
+[git_branch]
+symbol = ''
+format = '''[$symbol $branch](#9a9aa8) '''
+
+[git_status]
+ahead = '⇡${count}'
+behind = '⇣${count}'
+diverged = '⇕'
+format = '''([$all_status$ahead_behind](bold #ff8c42) )'''
+
+[nodejs]
+symbol = ''
+format = '''[· $symbol( $version)](#6f6f7d) '''
+
+[python]
+symbol = ''
+format = '''[· $symbol( $version)](#6f6f7d) '''
+
+[rust]
+symbol = ''
+format = '''[· $symbol( $version)](#6f6f7d) '''
+
+[golang]
+symbol = ''
+format = '''[· $symbol( $version)](#6f6f7d) '''
+
+[java]
+symbol = ''
+format = '''[· $symbol( $version)](#6f6f7d) '''
+
+[cmd_duration]
+min_time = 2000
+format = '''[· $duration](#6f6f7d) '''
+
+[character]
+success_symbol = '[▌❯](bold #ff8c42)'
+error_symbol = '[▌❯](bold #ff5555)'
+
+[gcloud]
+disabled = true

@@ -1,0 +1,87 @@
+#!/usr/bin/env zsh
+# prompt-theme            picker: arrows preview, Enter applies, Esc cancels, type to search
+# prompt-theme <name>     apply directly; use omz/agnoster or posh/agnoster when names clash
+# prompt-theme --list     list every theme
+ZSHINE_HOME=${0:A:h:h}
+CONF=${ZSHINE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/zshine}
+V=$ZSHINE_HOME/vendor
+path=($V/bin $path)
+mkdir -p $CONF/themes
+TARGET=$CONF/starship.toml STATE=$CONF/theme
+[[ ${LC_ALL:-${LC_MESSAGES:-$LANG}} == zh* ]] && zh=1 || zh=
+say() { [[ -n $zh ]] && print -r -- "$1" || print -r -- "$2" }
+
+star_dirs=($CONF/themes $ZSHINE_HOME/themes/starship $V/starship-presets)
+star=($CONF/themes/*.toml(N:t:r) $ZSHINE_HOME/themes/starship/*.toml(N:t:r) $V/starship-presets/*.toml(N:t:r)); star=(${(u)star})
+posh=(); (( $+commands[oh-my-posh] )) && { posh=($V/posh/themes/*.omp.(json|yaml)(N:t)); posh=(${posh%.omp.*}) }
+omz=($V/omz/themes/*.zsh-theme(N:t:r))
+# emotty needs a plugin, random is not a theme, humza needs bc, gallois needs perl
+skip=(omz/emotty omz/random)
+(( $+commands[bc] )) || skip+=(omz/humza)
+(( $+commands[perl] )) || skip+=(omz/gallois)
+all=(starship/$^star posh/$^posh omz/$^omz); all=(${all:|skip})
+
+star_file() { local d; for d in $star_dirs; do [[ -r $d/$1.toml ]] && { print -r -- $d/$1.toml; return }; done; return 1 }
+active() {
+  local e=starship n; [[ -r $STATE ]] && e=$(<$STATE)
+  [[ $e != starship ]] && { print -r -- $e; return }
+  for n in $star; do cmp -s $(star_file $n) $TARGET && { print -r -- starship/$n; return }; done
+}
+apply() {
+  if [[ $1 == starship/* ]]; then
+    # Keep a hand-edited config as a theme instead of overwriting it
+    if [[ -s $TARGET ]] && ! { local n; for n in $star; do cmp -s $(star_file $n) $TARGET && break; done }; then
+      local b=custom; [[ -e $CONF/themes/$b.toml ]] && b=custom-$(date +%Y%m%d-%H%M%S)
+      cp $TARGET $CONF/themes/$b.toml && say "你手动改过的配置已存为主题 $b" "Saved your edited config as theme $b"
+    fi
+    cp $(star_file ${1#starship/}) $TARGET && print starship > $STATE
+  else
+    print -r -- $1 > $STATE
+  fi && say "已切换到 $1" "Switched to $1"
+}
+scene() {  # id title dir status duration command
+  local n=${1#*/} w=${FZF_PREVIEW_COLUMNS:-80} f
+  print -P "%F{244}$2%f"
+  ( cd $3
+    case $1 in
+      starship/*) STARSHIP_SHELL= STARSHIP_CONFIG=$(star_file $n) starship prompt --terminal-width $w --status $4 --cmd-duration $5 ;;
+      posh/*) f=($V/posh/themes/$n.omp.(json|yaml)(N))
+        oh-my-posh print primary --config $f[1] --shell fish --escape=false --pwd $PWD --terminal-width $w --status $4 --execution-time $5 ;;
+      omz/*) zsh -f $ZSHINE_HOME/lib/omz-preview.zsh $n $4 ;;
+    esac ) | sed '/./,$!d'
+  print -r -- "$6"; print
+}
+
+case $1 in
+  --preview)
+    C=${XDG_CACHE_HOME:-$HOME/.cache}/zshine/demo
+    if [[ ! -d $C/my-app/.git ]]; then
+      mkdir -p $C/my-app $C/notes
+      git init -q $C/my-app 2>/dev/null; git -C $C/my-app symbolic-ref HEAD refs/heads/main
+      print '{"version":"1.2.0"}' > $C/my-app/package.json
+    fi
+    scene $2 "$(say 'git 项目，有未提交的改动' 'git repo with changes')" $C/my-app 0 3000 'git status'
+    scene $2 "$(say '上一条命令失败' 'last command failed')" $C/my-app 1 0 'npm test'
+    scene $2 "$(say '普通目录' 'plain directory')" $C/notes 0 0 'ls'
+    ;;
+  --list) print -l $all ;;
+  -h|--help) sed -n '2,4s/^# //p' $0 ;;
+  '')
+    (( $+commands[fzf] )) || { say "需要 fzf" "fzf is required" >&2; exit 1 }
+    cur=$(active); pos=${all[(Ie)$cur]}; (( pos )) || pos=1
+    sel=$(for n in $all; do
+        m=' '; [[ $n == $cur ]] && m='●'
+        print -r -- "$n"$'\t'"$m ${(r:10:)${n%%/*}}${n#*/}"
+      done | FZF_DEFAULT_OPTS= fzf --sync --delimiter=$'\t' --with-nth=2 --layout=reverse --height=100% --cycle \
+        --border=rounded --border-label=" zshine · $#all themes " --prompt='> ' --info=inline-right \
+        --header="$(say '↑↓ 预览  回车 切换  Esc 取消  打字搜索' '↑↓ preview  Enter apply  Esc cancel  type to search')" \
+        --bind "load:pos($pos)" --bind change:first \
+        --preview "${(q)0:A} --preview {1}" --preview-window='right,70%,border-left,<90(down,60%,border-top)') || exit 0
+    apply ${sel%%$'\t'*}
+    ;;
+  *)
+    t=$1; [[ $t == */* ]] || t=${all[(r)*/$1]}
+    [[ -n $t ]] && (( ${all[(Ie)$t]} )) || { say "没有这个主题：$1（prompt-theme --list 查看全部）" "No such theme: $1 (see prompt-theme --list)" >&2; exit 1 }
+    apply $t
+    ;;
+esac
